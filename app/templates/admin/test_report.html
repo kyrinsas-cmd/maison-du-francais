@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="{{ R.lang }}"><head><meta charset="utf-8"><title>{{ R.title }} · {{ t.id }}</title>
+<style>
+@page { size: A4; margin: 16mm 15mm 18mm;
+  @bottom-left { content: "{{ R.brand }} · test de niveau n° {{ t.id }} · document interne"; font: 7.5pt "Noto Sans", sans-serif; color: #888; }
+  @bottom-right { content: "page " counter(page) " / " counter(pages); font: 7.5pt "Noto Sans", sans-serif; color: #888; } }
+body { font: 10pt/1.5 "Noto Sans", "DejaVu Sans", "Noto Sans CJK SC", sans-serif; color: #1d1d1f; }
+header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+header img { height: 40px; }
+header b { color: #0b3a6e; font-size: 11.5pt; display: block; } header small { color: #666; font-size: 8.5pt; }
+h1 { color: #0b3a6e; font-size: 18pt; margin: 4px 0 2px; }
+.meta { color: #555; font-size: 8.5pt; margin: 0 0 6px; }
+h2 { color: #0b3a6e; font-size: 12.5pt; margin: 14px 0 5px; }
+h3 { font-size: 10pt; margin: 8px 0 3px; }
+table { width: 100%; border-collapse: collapse; margin: 3px 0 5px; font-size: 9pt; }
+tr { page-break-inside: avoid; }
+th { text-align: left; background: #eef3f9; border-bottom: 1.5px solid #0b3a6e; padding: 3px 5px; }
+td { border-bottom: 1px solid #e1e6ec; padding: 3px 5px; vertical-align: top; }
+.note { color: #666; font-size: 8.5pt; }
+.essay { background: #f5f7fa; border: 1px solid #e1e6ec; padding: 7px 11px; white-space: pre-wrap; font-family: "Noto Serif", "DejaVu Serif", serif; }
+.pre { white-space: pre-wrap; }
+.ok { color: #1f7a3a; } .ko { color: #b3261e; }
+ul, ol { margin: 2px 0 5px 18px; padding: 0; }
+footer { margin-top: 12px; color: #777; font-size: 7.5pt; border-top: 1px solid #ddd; padding-top: 5px; }
+</style></head>
+<body>
+{% set who = t.child_label or t.u_name %}
+<header><img src="img/logo-icon.png" alt=""><div><b>Maison du français · 法语之家</b><small>{{ R.title }}</small></div></header>
+<h1>{{ who }}{% if t.age %}, {{ t.age }} {{ R.yrs }}{% endif %} — test n° {{ t.id }}</h1>
+<p class="meta">{{ R.roles.get(t.u_role, t.u_role) }} : {{ t.u_name }}
+  · commencé le {{ started[0] }} (Paris) / {{ started[1] }} (Pékin)
+  {% if submitted %}· envoyé le {{ submitted[0] }} (Paris) / {{ submitted[1] }} (Pékin){% endif %}
+  · statut : <b>{{ R.steps.get(t.step, t.step) }}</b>{% if evaluated %} · évalué le {{ evaluated[0] }}{% if t.e_name %} ({{ t.e_name }}){% endif %}{% endif %}</p>
+
+<h2>Synthèse</h2>
+<table>
+  <tr><th style="width:17%"></th><th style="width:23%">Résultat</th><th>Commentaire</th></tr>
+  <tr><td>QCM (calcul automatique)</td><td><b>{{ t.est_level or '—' }}</b>{% if total %} · {{ good }}/{{ total }} ({{ (100 * good / total)|round|int }} %){% endif %}</td>
+    <td>{% if passed %}Réussis : {{ passed|join(', ') }} (seuil : {{ pass_pct }} %).{% else %}Aucun niveau réussi.{% endif %}
+      {% for lv, g_, n_, p in rows %}{% if p is not none and p < pass_pct %} {{ lv }} non réussi ({{ g_ }}/{{ n_ }}).{% endif %}{% endfor %}
+      {% if ceiling %} <b>Dernier niveau du QCM atteint</b> : le niveau réel peut être plus haut.{% endif %}</td></tr>
+  <tr><td>Rédaction</td><td><b>{{ t.writing_level or 'à évaluer' }}</b></td>
+    <td>{% if t.writing_text %}{{ n }} {{ R.unit }}{% if need %} ({{ need[0] }} à {{ need[1] }} demandés{% if n < need[0] %}, <span class="ko">trop court</span>{% elif n > need[1] %}, un peu long{% else %}, <span class="ok">conforme</span>{% endif %}){% endif %}.{% else %}Pas de rédaction.{% endif %}</td></tr>
+  <tr><td>Oral</td><td><b>{{ t.oral_level or ('à écouter' if t.oral_mode == 'record' else 'entretien à fixer' if t.oral_mode == 'live' else '—') }}</b></td>
+    <td>{% if t.oral_mode == 'record' %}{{ recs|selectattr('rec')|list|length }} enregistrement(s) sur 3.{% elif t.oral_mode == 'live' %}Entretien en visio choisi (pas d'enregistrement).{% else %}Mode d'oral pas encore choisi.{% endif %}</td></tr>
+  <tr><td>Niveau final</td><td><b>{{ t.final_level or 'à confirmer' }}</b></td>
+    <td>{% if t.c_level %}Classe : {{ t.c_level }}, {{ t.c_start.strftime('%H:%M') }} heure de Pékin.{% elif t.step == 'evaluated' %}Aucune classe choisie.{% else %}Décidé par le professeur à partir du QCM, de la rédaction et de l'oral.{% endif %}</td></tr>
+</table>
+
+<h2>1. QCM — vocabulaire, grammaire, lecture, écoute</h2>
+<table>
+  <tr><th>Niveau</th><th>Bonnes réponses</th><th>%</th>{% for s in R.sections.values() %}<th>{{ s }}</th>{% endfor %}<th>Seuil {{ pass_pct }} %</th></tr>
+  {% for lv, g_, n_, p in rows %}
+  <tr><td>{{ lv }}</td>
+    {% if p is none %}<td colspan="{{ 3 + R.sections|length }}" class="note">niveau non atteint</td>
+    {% else %}<td>{{ g_ }} / {{ n_ }}</td><td>{{ p }} %</td>
+      {% for s in R.sections %}{% set c = per.get(lv, {}).get(s) %}<td>{% if c %}{{ c[0] }}/{{ c[1] }}{% else %}—{% endif %}</td>{% endfor %}
+      <td class="{{ 'ok' if p >= pass_pct else 'ko' }}">{{ 'réussi' if p >= pass_pct else 'non réussi' }}</td>{% endif %}</tr>
+  {% endfor %}
+</table>
+{% if missed %}
+<h3>Questions manquées ({{ missed|length }})</h3>
+<table>
+  <tr><th style="width:7%">Niveau</th><th style="width:11%">Partie</th><th>Question</th><th style="width:19%">Réponse donnée</th><th style="width:19%">Bonne réponse</th></tr>
+  {% for m in missed %}
+  <tr><td>{{ m.level }}</td><td>{{ R.sections.get(m.section, m.section) }}</td><td>{{ m.q }}</td><td class="ko">{{ m.given or 'je ne sais pas' }}</td><td class="ok">{{ m.right }}</td></tr>
+  {% endfor %}
+</table>
+{% elif total %}<p class="note">Aucune erreur.</p>{% endif %}
+
+<h2>2. Rédaction</h2>
+<p><b>Sujet ({{ t.est_level or 'A1.1' }})</b> : « {{ prompt }} »</p>
+{% if t.writing_text %}<div class="essay">{{ t.writing_text }}</div>
+<p class="note">{{ n }} mots{% if min_chars %} (minimum pour envoyer : {{ min_chars }}){% endif %}.</p>{% else %}<p class="note">Pas de rédaction.</p>{% endif %}
+
+<h2>3. Oral</h2>
+{% if t.oral_mode == 'live' %}<p>La famille a choisi l'entretien en visio (pas d'enregistrement).</p>{% else %}
+<table>
+  <tr><th style="width:22%">Tâche</th><th>Consigne</th><th style="width:22%">Fichier</th></tr>
+  {% for r in recs %}
+  <tr><td>{{ R.tasks[r.task] }}</td><td>{{ r.prompt }}</td>
+    <td>{% if r.rec %}envoyé le {{ r.rec.created_at.astimezone(paris).strftime('%d/%m %H:%M') }}{% if r.size %} · {{ (r.size / 1024)|round|int }} Ko{% endif %}{% else %}<span class="ko">pas d'enregistrement</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+<p class="note">À écouter dans l'administration : {{ admin_url }} . Effacés automatiquement {{ keep|replace(' days', ' jours') }} après l'évaluation.</p>{% endif %}
+
+<h2>4. Évaluation du professeur</h2>
+{% if t.notes %}<h3>Notes internes</h3><p class="pre">{{ t.notes }}</p>{% endif %}
+{% if t.family_msg %}<h3>Message à la famille{% if t.step != 'evaluated' %} (brouillon, pas encore envoyé){% endif %}</h3><p class="pre">{{ t.family_msg }}</p>{% endif %}
+{% if not t.notes and not t.family_msg %}<p class="note">Pas encore de commentaire. L'analyse (erreurs, points forts) peut être écrite dans les « notes internes » du formulaire d'évaluation : elle apparaît alors dans ce compte rendu.</p>{% endif %}
+
+{% if todo %}<h2>5. À faire</h2>
+<ol>{% for x in todo %}<li>{{ x }}</li>{% endfor %}</ol>{% endif %}
+
+<footer>Document interne de Maison du français. Contient des données personnelles d'un(e) élève, parfois mineur(e) : ne pas transmettre en dehors de l'équipe pédagogique.</footer>
+</body></html>

@@ -622,3 +622,108 @@ def bigger_audio():
     if request.endpoint == "admin.test_items":
         request.max_content_length = 13 * 1024 * 1024
 
+
+# ---------- compte rendu interne en PDF (bouton « Compte rendu PDF » de /admin/tests/<id>) ----------
+# Ce qui se calcule tout seul : synthèse, QCM par niveau et par partie, questions manquées, rédaction (longueur), oral (fichiers),
+# évaluation déjà saisie, choses à faire. L'analyse (erreurs, commentaires) vient du professeur : champ « notes » de l'évaluation.
+REPORT = {
+    "lang": "fr", "title": "Test de niveau de français — compte rendu interne", "sub": "法语水平测试 — 内部报告", "brand": "Maison du français",
+    "sections": {"vocab": "Vocabulaire", "grammar": "Grammaire", "reading": "Lecture", "listening": "Écoute"},
+    "steps": {"qcm": "QCM en cours", "writing": "rédaction en cours", "oral": "oral en cours", "submitted": "envoyé, en attente de l'évaluation du professeur", "evaluated": "évalué, résultat envoyé à la famille"},
+    "roles": {"eleve": "Compte élève", "parent": "Compte parent", "professeur": "Compte professeur", "moderateur": "Compte équipe", "admin": "Compte équipe"},
+    "tasks": {1: "1. Se présenter", 2: "2. Lire une phrase", 3: "3. Répondre à une question"}, "unit": "mots", "yrs": "ans",
+}
+
+
+def _count(text):
+    """Nombre de mots, compté comme à l'envoi de la rédaction (placement_step)."""
+    words = [w for w in re.findall(r"[A-Za-zÀ-ÖØ-öø-ÿŒœ'’-]+", text or "") if re.search(r"[A-Za-zÀ-ÿ]", w)]
+    return len(words)
+
+
+def _range(prompt):
+    m = re.search(r"(\d+)\s*(?:[–-]|à)\s*(\d+)\s*(mots|字|词)", prompt or "")
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def report_context(tid):
+    """Toutes les données du compte rendu interne d'un test (sans mise en forme)."""
+    from zoneinfo import ZoneInfo
+    paris, bj = ZoneInfo("Europe/Paris"), ZoneInfo("Asia/Shanghai")
+    with connect() as c:
+        t = c.execute("""SELECT t.*, u.name AS u_name, u.role AS u_role, e.name AS e_name, l.level AS c_level, l.days AS c_days, l.start_bj AS c_start
+                         FROM placement_tests t JOIN users u ON u.id=t.user_id LEFT JOIN users e ON e.id=t.evaluated_by
+                         LEFT JOIN live_classes l ON l.id=t.class_id WHERE t.id=%s""", (tid,)).fetchone()
+        if not t:
+            abort(404)
+        ids = [int(k) for k in (t["answers"] or {})]
+        items = {r["id"]: r for r in c.execute("SELECT * FROM placement_items WHERE id = ANY(%s)", (ids,)).fetchall()}
+        recs = c.execute("SELECT * FROM placement_recordings WHERE test_id=%s ORDER BY task", (tid,)).fetchall()
+    per, missed = {}, []
+    for k, a in (t["answers"] or {}).items():
+        it = items.get(int(k))
+        if not it:
+            continue
+        cell = per.setdefault(it["level"], {}).setdefault(it["section"], [0, 0])
+        cell[1] += 1
+        if a == it["answer"]:
+            cell[0] += 1
+        else:
+            missed.append({"level": it["level"], "section": it["section"], "q": it["question"], "passage": it["passage"],
+                           "given": None if a in (-1, None) or not 0 <= a < len(it["options"]) else it["options"][a], "right": it["options"][it["answer"]]})
+    missed.sort(key=lambda m: (LEVELS.index(m["level"]) if m["level"] in LEVELS else 9, m["section"]))
+    lv = t["est_level"] or "A1.1"
+    prompt = WRITING[lv][0]
+    rng = _range(prompt)
+    n = _count(t["writing_text"])
+    rows = score_rows(t)
+    good, total = qcm_total(t)
+    rec_rows = []
+    for task in (1, 2, 3):
+        r = next((x for x in recs if x["task"] == task), None)
+        size = None
+        if r:
+            try:
+                size = os.path.getsize(os.path.join(REC_DIR, r["file_name"]))
+            except OSError:
+                pass
+        rec_rows.append({"task": task, "prompt": {1: PT["fr"]["task1_p"], 2: ORAL_READ[lv], 3: ORAL_QUESTION[lv]}[task], "rec": r, "size": size})
+
+    def two(dt):
+        return None if not dt else (dt.astimezone(paris).strftime("%Y-%m-%d %H:%M"), dt.astimezone(bj).strftime("%Y-%m-%d %H:%M"))
+
+    todo = []
+    if t["step"] in ("qcm", "writing", "oral"):
+        todo.append("Test pas encore terminé : attendre l'envoi.")
+    else:
+        if t["oral_mode"] == "record" and recs and not t["oral_level"]:
+            todo.append("Écouter les 3 enregistrements et fixer le niveau oral.")
+        if t["oral_mode"] == "live" and not t["oral_level"]:
+            todo.append("Fixer avec la famille l'entretien en visio (10 minutes environ) et le niveau oral.")
+        if not t["writing_level"]:
+            todo.append("Lire la rédaction et fixer le niveau écrit.")
+        if lv == LEVELS[-1] and t["step"] != "evaluated":
+            todo.append(f"QCM réussi jusqu'au dernier niveau ({LEVELS[-1]}) : le niveau réel peut être plus haut (C1, C2 possibles).")
+        if t["step"] != "evaluated":
+            todo.append(f"Décider du niveau final, choisir une classe, écrire le message à la famille dans /admin/tests/{tid}, puis envoyer le résultat.")
+        elif not t["class_id"]:
+            todo.append("Aucune classe choisie.")
+    return {"t": t, "R": REPORT, "rows": rows, "good": good, "total": total, "per": per, "missed": missed, "levels": LEVELS,
+            "prompt": prompt, "n": n, "need": rng, "min_chars": MIN_WORDS.get(lv), "recs": rec_rows, "pass_pct": round(PASS * 100),
+            "started": two(t["created_at"]), "submitted": two(t["submitted_at"]), "evaluated": two(t["evaluated_at"]), "todo": todo,
+            "passed": [r[0] for r in rows if r[3] is not None and r[3] >= round(PASS * 100)],
+            "ceiling": lv == LEVELS[-1], "keep": KEEP_AFTER_EVAL, "admin_url": web.SITE_URL + url_for("admin.test_admin", tid=tid)}
+
+
+@bp.route("/tests/<int:tid>/rapport.pdf")
+def test_report_pdf(tid):
+    import weasyprint
+    from flask import make_response
+    ctx = report_context(tid)
+    html = render_template("admin/test_report.html", **ctx)
+    pdf = weasyprint.HTML(string=html, base_url=os.path.join(web.app.root_path, "static")).write_pdf()
+    resp = make_response(pdf)
+    resp.headers["Content-Type"] = "application/pdf"
+    resp.headers["Content-Disposition"] = f'inline; filename="test-{tid}-rapport.pdf"'
+    resp.headers["Cache-Control"] = "private, no-store"
+    return resp
