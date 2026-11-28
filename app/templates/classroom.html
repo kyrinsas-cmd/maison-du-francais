@@ -97,10 +97,10 @@
 <script id="cr-config" type="application/json">{{ {
   "token_url": url_for('classroom_token', sid=s.id), "action_url": url_for('classroom_action', sid=s.id), "csrf": csrf(),
   "as": ('parent' if as_parent else (request.args.get('as') or '')), "role": role, "x": x,
-  "starts": s.starts_at.isoformat(), "teaching_min": 45, "total_min": s.duration_min
+  "starts": s.starts_at.isoformat(), "teaching_min": 45, "total_min": s.duration_min, "features": features
 }|tojson }}</script>
 <script src="/outils/direct/livekit-client.umd.js?v=2.23.0"></script>
-<script src="/outils/direct/classroom.js?v=4"></script>
+<script src="/outils/direct/classroom.js?v=5"></script>
 {% endif %}
 </body>
 </html>

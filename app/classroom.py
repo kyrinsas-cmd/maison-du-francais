@@ -87,7 +87,14 @@ CR = {
 # ---------- jetons et API LiveKit : outil commun du serveur (outils.direct, ~/ecole/outils) ----------
 
 direct.SERVER_ID = "maisondufrancais-server"
-token, api, grants_for, SPEAK, SILENT = direct.token, direct.api, direct.grants_for, direct.SPEAK, direct.SILENT
+token, api, SPEAK, SILENT = direct.token, direct.api, direct.SPEAK, direct.SILENT
+# Fonctions de la salle propres à ce site (toutes actives si vide). Clés : board, chat, hand, share, share_students, fullscreen.
+# Exemple : {"share_students": False} cache le bouton ET refuse le partage d'écran des élèves dans le moteur.
+FEATURES = {}
+
+
+def grants_for(role, room):
+    return direct.grants_for(role, room, FEATURES)
 
 
 # ---------- séances ----------
@@ -268,7 +275,7 @@ def classroom(sid):
     resp = web.app.make_response(render_template(
         "classroom.html", s=s, cls=cls, role=role, x=CR[g.lang], open=is_open(s, role), opens_bj=opens.astimezone(BJ), opens_paris=opens.astimezone(PARIS),
         starts_bj=s["starts_at"].astimezone(BJ), starts_paris=s["starts_at"].astimezone(PARIS), closed=datetime.now(timezone.utc) > closes,
-        can_parent=can_parent, as_parent=request.args.get("as") == "parent"))
+        can_parent=can_parent, as_parent=request.args.get("as") == "parent", features=dict(direct.FEATURES_DEFAULT, **FEATURES)))
     resp.headers["Cache-Control"] = "no-store"
     resp.headers["X-Robots-Tag"] = "noindex"
     # micro et caméra autorisés sur cette page seulement
