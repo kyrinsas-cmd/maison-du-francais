@@ -13,7 +13,7 @@ python3 -m compileall -q app >/dev/null
 find app -name __pycache__ -type d -prune -exec rm -rf {} + 2>/dev/null || true
 
 # 2. Copie (sans --delete : on ne supprime rien sur le serveur)
-sudo rsync -a --chown=$U:$U --exclude=venv --exclude=__pycache__ --exclude='*.pyc' app/ "$DEST/"
+sudo rsync -a --delete --chown=$U:$U --exclude=venv --exclude=__pycache__ --exclude='*.pyc' app/ "$DEST/"   # --delete : un fichier retiré du dépôt disparaît aussi en ligne (venv et caches protégés par les --exclude)
 
 # 3. Dépendances (seulement si requirements.txt a changé)
 new=$(sha256sum app/requirements.txt | cut -d' ' -f1)
