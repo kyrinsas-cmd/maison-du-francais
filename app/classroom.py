@@ -1,6 +1,6 @@
 """Salle de classe en direct (直播教室) : notre propre outil de visio, sur le moteur LiveKit installé sur ce serveur.
 
-- Moteur : service systemd « livekit » (/etc/livekit/livekit.yaml), signalisation via nginx sur wss://maisondufrancais.fr/livekit.
+- Moteur : service systemd « livekit » (/etc/livekit/livekit.yaml), commun aux sites (outils.direct, ~/ecole/outils), signalisation via nginx sur wss://<site>/livekit.
   Clés dans .env : LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET.
 - Une séance (class_sessions) = un cours d'une classe (live_classes) à une date ; une salle LiveKit par séance.
   Les séances sont générées depuis le planning de la classe (/admin/classes/<id>).
@@ -15,16 +15,11 @@
 - Présence : enregistrée à chaque entrée (session_attendance). Pas d'enregistrement vidéo pour l'instant (accord des parents
   et durée de conservation à prévoir avant, §9 et §17). Pas de message privé : le chat de la salle est public et non conservé.
 """
-import base64
-import hashlib
-import hmac
 import json
 import os
 import secrets
-import time
 from datetime import date, datetime, timedelta, timezone
 
-import httpx
 import psycopg
 from flask import abort, g, jsonify, redirect, render_template, request, url_for
 
@@ -34,10 +29,9 @@ from admin import _check_csrf, bp as admin_bp
 from db import connect
 from liveclasses import BJ, PARIS
 
-LK_URL = os.environ.get("LIVEKIT_URL", "wss://maisondufrancais.fr/livekit")
-LK_KEY = os.environ.get("LIVEKIT_API_KEY", "")
-LK_SECRET = os.environ.get("LIVEKIT_API_SECRET", "")
-LK_API = os.environ.get("LIVEKIT_API", "http://127.0.0.1:7880")
+from outils import direct  # noqa: E402  (cours en direct : moteur LiveKit commun du serveur)
+
+LK_URL = direct.URL
 OPEN_BEFORE, OPEN_BEFORE_TEACHER, CLOSE_AFTER = timedelta(minutes=15), timedelta(minutes=30), timedelta(minutes=30)
 SESSION_MIN = 60                     # 45 min de cours + 15 min de devoirs et questions (§16)
 ABSENCE_NOTICE = timedelta(hours=24)  # absence signalée au moins 24 h avant : accès au replay quand il existera (§17)
@@ -90,47 +84,10 @@ CR = {
 }
 
 
-# ---------- jetons et API LiveKit ----------
+# ---------- jetons et API LiveKit : outil commun du serveur (outils.direct, ~/ecole/outils) ----------
 
-def _b64(b):
-    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
-
-
-def token(identity, name, grants, metadata=None, ttl=3 * 3600):
-    """Jeton d'accès LiveKit (JWT HS256) signé avec la clé du serveur."""
-    now = int(time.time())
-    claims = {"iss": LK_KEY, "sub": identity, "nbf": now - 10, "exp": now + ttl, "name": name, "video": grants}
-    if metadata is not None:
-        claims["metadata"] = json.dumps(metadata, ensure_ascii=False)
-    head = _b64(json.dumps({"alg": "HS256", "typ": "JWT"}).encode())
-    body = _b64(json.dumps(claims, ensure_ascii=False).encode())
-    sig = _b64(hmac.new(LK_SECRET.encode(), f"{head}.{body}".encode(), hashlib.sha256).digest())
-    return f"{head}.{body}.{sig}"
-
-
-def api(method, room, **payload):
-    """Appel à l'API serveur de LiveKit (RoomService) pour une salle."""
-    tok = token("maisondufrancais-server", "server", {"roomAdmin": True, "roomCreate": True, "room": room}, ttl=60)  # roomCreate : nécessaire pour DeleteRoom
-    r = httpx.post(f"{LK_API}/twirp/livekit.RoomService/{method}", json=dict(payload, room=room),
-                   headers={"Authorization": f"Bearer {tok}"}, timeout=10)
-    if r.status_code >= 400:
-        raise RuntimeError(f"LiveKit {method} : {r.status_code} {r.text[:200]}")
-    return r.json() if r.content else {}
-
-
-SPEAK = {"canPublish": True, "canSubscribe": True, "canPublishData": True, "canPublishSources": ["CAMERA", "MICROPHONE"]}
-SILENT = {"canPublish": False, "canSubscribe": True, "canPublishData": True}
-
-
-def grants_for(role, room):
-    g_ = {"room": room, "roomJoin": True, "canSubscribe": True, "canPublishData": role in ("teacher", "student", "trial")}
-    if role == "teacher":
-        g_.update(canPublish=True, canPublishSources=["camera", "microphone", "screen_share", "screen_share_audio"])
-    elif role == "student":
-        g_.update(canPublish=True, canPublishSources=["camera", "microphone", "screen_share", "screen_share_audio"])  # partage d'écran : demandé le 2026-11-14
-    else:                       # essai (invité à parler par le professeur), parent, équipe
-        g_.update(canPublish=False)
-    return g_
+direct.SERVER_ID = "maisondufrancais-server"
+token, api, grants_for, SPEAK, SILENT = direct.token, direct.api, direct.grants_for, direct.SPEAK, direct.SILENT
 
 
 # ---------- séances ----------

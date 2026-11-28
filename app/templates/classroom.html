@@ -99,8 +99,8 @@
   "as": ('parent' if as_parent else (request.args.get('as') or '')), "role": role, "x": x,
   "starts": s.starts_at.isoformat(), "teaching_min": 45, "total_min": s.duration_min
 }|tojson }}</script>
-<script src="{{ url_for('static', filename='vendor/livekit-client.umd.js') }}?v=2.23.0"></script>
-<script src="{{ url_for('static', filename='classroom.js') }}?v=3"></script>
+<script src="/outils/direct/livekit-client.umd.js?v=2.23.0"></script>
+<script src="/outils/direct/classroom.js?v=4"></script>
 {% endif %}
 </body>
 </html>
