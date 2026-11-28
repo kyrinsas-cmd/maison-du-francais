@@ -22,7 +22,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "app"))
 # Personnages du manuel (jeu commun des sites, ~/ecole/教材人物) → voix : Mme Claire = siwis, filles = jessica, garçons = pierre
 WHO = {"Mme Claire": "claire", "Les enfants": "fille", "Emma": "fille", "Chloé": "fille",
        "Chenchen": "garcon", "Louis": "garcon", "Adam": "garcon", "Hugo": "garcon", "Lèlè": "garcon"}
-SAY = {"C - H - E - N - C - H - E - N.": "cé, ache, e, ène, cé, ache, e, ène.", "C - H - L - O - E accent aigu.": "cé, ache, elle, o, e accent aigu."}
+# Épellations : une lettre à la fois, avec une pause (plus net, comme une dictée)
+SAY = {"C - H - E - N - C - H - E - N.": ["cé.", "ache.", "e.", "ène.", "cé.", "ache.", "e.", "ène."],
+       "C - H - L - O - E accent aigu.": ["cé.", "ache.", "elle.", "o.", "e accent aigu."],
+       "zède, o, e accent aigu. Zoé.": ["zède.", "o.", "e accent aigu.", "Zoé."],
+       "a, dé, a, aime. Adam.": ["a.", "dé.", "a.", "aime.", "Adam."]}
 SEGMENTS = {
     ("a1-u1-l1", "s1"): [("fille", "Bonsoir, madame !"), ("claire", "Bonsoir, Emma !")],
     ("a1-u1-l1", "s2"): [("fille", "Salut, Louis ! Ça va ?"), ("garcon", "Ça va bien, merci !")],
@@ -51,7 +55,7 @@ SEGMENTS = {
     ("a1-u1-test", "t3"): [("fille", "Bonsoir, madame !")],
     ("a1-u1-test", "t4"): [("garcon", "a, dé, a, aime. Adam.")],
 }
-FIX = [("Chenchen", "Tchènetchène"), ("habites où", "habite où")]   # prénom chinois lu à peu près comme en chinois ; sans liaison en [z]
+FIX = [("Chenchen", "Tchenne-Tchenne"), ("Shanghai", "Changhaï"), ("habites où", "habite où")]   # noms chinois lus à peu près comme en chinois (vérifié par transcription) ; sans liaison en [z]
 SPEED = 1.2          # length_scale : > 1 = plus lent (A1)
 
 
@@ -63,6 +67,8 @@ def main(folder):
 
     def say(who, text):
         name, spk = voice[who]
+        if isinstance(SAY.get(text), list):
+            return np.concatenate([x for piece in SAY[text] for x in (say(who, piece), sil(0.45))])
         text = SAY.get(text, text)
         for a, b in FIX:
             text = text.replace(a, b)
