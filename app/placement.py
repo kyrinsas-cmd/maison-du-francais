@@ -717,11 +717,11 @@ def report_context(tid):
 
 @bp.route("/tests/<int:tid>/rapport.pdf")
 def test_report_pdf(tid):
-    import weasyprint
     from flask import make_response
+    from outils import pdf as outils_pdf
     ctx = report_context(tid)
     html = render_template("admin/test_report.html", **ctx)
-    pdf = weasyprint.HTML(string=html, base_url=os.path.join(web.app.root_path, "static")).write_pdf()
+    pdf = outils_pdf.from_html(html, base_url=os.path.join(web.app.root_path, "static"), base_css=False)
     resp = make_response(pdf)
     resp.headers["Content-Type"] = "application/pdf"
     resp.headers["Content-Disposition"] = f'inline; filename="test-{tid}-rapport.pdf"'

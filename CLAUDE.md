@@ -18,7 +18,7 @@
 - **Production :** `/var/www/maisondufrancais/` (dossiers `app/`, `uploads/`, `.env`). Utilisateur système, base et rôle s'appellent tous `maisondufrancais`.
 - **Services :** `maisondufrancais-web`, `maisondufrancais-purge.timer`.
 - **Mail :** par Resend. **Ne pas toucher au mail ni au DNS de ce site** (décision de l'utilisateur).
-- **Transcription vocale :** service commun du serveur (`~/ecole/asr/README.md`). Dans le code : `import asr` puis `asr.transcribe(chemin, lang="fr")`. Tout reste sur le serveur. En cas d'`asr.ASRError`, le site retombe sur le professeur ou l'équipe.
+- **Outils communs du serveur** (`~/ecole/outils/README.md`, `from outils import …`) : `asr` (reconnaissance vocale), `tts` (synthèse vocale), `mail` (envoi SMTP), `pdf`, `images`. Tout reste sur le serveur. Ne pas les recopier dans le site : une amélioration se fait dans la session ecole et profite à tous les sites.
 - **Commandes :**
   - déployer : `git pull && … && git commit && git push && ./ops/deploy.sh` ;
   - test de fumée : `./ops/smoke.sh` ;

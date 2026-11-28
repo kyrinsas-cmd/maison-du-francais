@@ -8,14 +8,14 @@ fois avec une pause, comme au DELF. Les lettres épelées sont écrites comme el
 Sortie : <dossier>/out/<clé>__<piste>.mp3, puis import :
   sudo install -d -m 755 /tmp/audios-lecons && sudo cp <dossier>/out/*.mp3 /tmp/audios-lecons/
   sudo -u maisondufrancais sh -c "cd /var/www/maisondufrancais/app && ./venv/bin/python lesson_audio_import.py /tmp/audios-lecons"
+Synthèse : service commun « tts » du serveur (~/ecole/outils). Lancer avec /opt/outils/venv/bin/python ops/tts/gen_lessons.py <dossier>
 Mode d'emploi : ops/tts/README.md."""
 import os
 import sys
 
-import lameenc
 import numpy as np
-from piper import PiperVoice
-from piper.config import SynthesisConfig
+
+from outils import tts
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "app"))
 
@@ -55,21 +55,19 @@ SPEED = 1.2          # length_scale : > 1 = plus lent (A1)
 
 def main(folder):
     from lessons_seed import LESSONS
-    vs = {"siwis": PiperVoice.load(os.path.join(folder, "voices", "fr_FR-siwis-medium.onnx")),
-          "upmc": PiperVoice.load(os.path.join(folder, "voices", "fr_FR-upmc-medium.onnx"))}
+    vs = {"siwis": "fr_FR-siwis-medium", "upmc": "fr_FR-upmc-medium"}
     voice = {"martin": ("siwis", None), "lili": ("upmc", 0), "leo": ("upmc", 1)}
     sr = 22050
 
     def say(who, text):
         name, spk = voice[who]
-        cfg = SynthesisConfig(speaker_id=spk, length_scale=SPEED, noise_scale=0.6, noise_w_scale=0.7)
         text = SAY.get(text, text)
         for a, b in FIX:
             text = text.replace(a, b)
-        return np.concatenate([c.audio_int16_array for c in vs[name].synthesize(text, cfg)])
+        return tts.synth_array(text, vs[name], speaker=spk, length_scale=SPEED, noise_scale=0.6, noise_w_scale=0.7)[0]
 
     def sil(s):
-        return np.zeros(int(sr * s), dtype=np.int16)
+        return tts.silence(sr, s)
 
     os.makedirs(os.path.join(folder, "out"), exist_ok=True)
     for L in LESSONS:
@@ -84,8 +82,7 @@ def main(folder):
             else:
                 once = np.concatenate([x for who, t in SEGMENTS[(L["key"], slot)] for x in (say(who, t), sil(0.8))])
                 pcm = np.concatenate([sil(0.6), once, sil(2.5), once, sil(0.5)])
-            enc = lameenc.Encoder(); enc.set_bit_rate(64); enc.set_in_sample_rate(sr); enc.set_channels(1); enc.set_quality(2)
-            mp3 = enc.encode(pcm.tobytes()) + enc.flush()
+            mp3 = tts.to_mp3(pcm, sr)
             open(os.path.join(folder, "out", f"{L['key']}__{slot}.mp3"), "wb").write(mp3)
             print(L["key"], slot, f"{len(pcm) / sr:.1f} s", f"{len(mp3) // 1024} Ko")
 
