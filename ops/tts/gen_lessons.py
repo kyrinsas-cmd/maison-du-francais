@@ -55,7 +55,12 @@ SEGMENTS = {
     ("a1-u1-test", "t3"): [("fille", "Bonsoir, madame !")],
     ("a1-u1-test", "t4"): [("garcon", "vé, i, cé, té, o, ère. Victor.")],
 }
-FIX = [("Guoguo", "Gouo gouo"), ("TangTang", "Tan-tan"), ("Shanghai", "Changhaï"), ("habites où", "habite où")]   # noms chinois lus à peu près comme en chinois (vérifié par transcription) ; sans liaison en [z]
+# Liaison nombre + « ans » : écrits séparément, les deux mots sont lus avec chacun leur accent, comme coupés
+# (« quatorze | ans »). Collés, la voix lit [katɔʁzɑ̃], comme on le dit. Vérifié sur les phonèmes de Piper (espeak).
+LIAISONS = [(n + " ans", j) for n, j in [("deux", "deuzans"), ("trois", "troizans"), ("quatre", "quatrans"), ("cinq", "cinquans"),
+            ("six", "sizans"), ("huit", "huitans"), ("neuf", "neuvans"), ("dix", "dizans"), ("onze", "onzans"), ("douze", "douzans"),
+            ("treize", "treizans"), ("quatorze", "quatorzans"), ("quinze", "quinzans"), ("seize", "seizans"), ("vingt", "vingtans")]]
+FIX = LIAISONS + [("Guoguo", "Gouo gouo"), ("TangTang", "Tan-tan"), ("Shanghai", "Changhaï"), ("habites où", "habite où")]   # noms chinois lus à peu près comme en chinois (vérifié par transcription) ; sans liaison en [z]
 SPEED = 1.2          # length_scale : > 1 = plus lent (A1)
 
 
