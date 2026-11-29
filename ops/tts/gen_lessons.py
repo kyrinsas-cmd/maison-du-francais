@@ -61,6 +61,9 @@ LIAISONS = [(n + " ans", j) for n, j in [("deux", "deuzans"), ("trois", "troizan
             ("six", "sizans"), ("huit", "huitans"), ("neuf", "neuvans"), ("dix", "dizans"), ("onze", "onzans"), ("douze", "douzans"),
             ("treize", "treizans"), ("quatorze", "quatorzans"), ("quinze", "quinzans"), ("seize", "seizans"), ("vingt", "vingtans")]]
 FIX = LIAISONS + [("Guoguo", "Gouo gouo"), ("TangTang", "Tan-tan"), ("Shanghai", "Changhaï"), ("habites où", "habite où")]   # noms chinois lus à peu près comme en chinois (vérifié par transcription) ; sans liaison en [z]
+# Prononciation propre à une voix (choisie à l'oreille par l'utilisateur) : phonèmes bruts entre [[ ]].
+# Voix de garçon : « Erwan » sinon avalé après « je m'appelle » (2026-11-29, choix « garcon-2 »).
+FIX_VOICE = {"garcon": [("Erwan", "[[ ɛʁwˈan ]]")]}
 SPEED = 1.2          # length_scale : > 1 = plus lent (A1)
 
 
@@ -76,6 +79,8 @@ def main(folder):
             return np.concatenate([x for piece in SAY[text] for x in (say(who, piece), sil(0.45))])
         text = SAY.get(text, text)
         for a, b in FIX:
+            text = text.replace(a, b)
+        for a, b in FIX_VOICE.get(who, []):
             text = text.replace(a, b)
         return tts.synth_array(text, vs[name], speaker=spk, length_scale=SPEED, noise_scale=0.6, noise_w_scale=0.7)[0]
 
