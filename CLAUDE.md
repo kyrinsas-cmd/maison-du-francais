@@ -31,7 +31,7 @@
 - Tous les espaces connectés (admin, professeur, parent, élève) partagent la même mise en page : `templates/admin/layout.html`, `templates/space/layout.html`, `static/admin.css`.
 - Code jumeau : **kyrin.fr** est une copie indépendante de ce code. Une correction faite ici ne passe pas toute seule sur kyrin : la signaler à l'utilisateur.
 - Les leçons et contenus pédagogiques passent par une relecture d'un professeur avant publication. Rien n'est publié sans validation.
-- **Personnages du manuel : le jeu commun KYRIN de 19 personnages** (décision de l'utilisateur, 2026-11-28), partagé avec kyrin.fr. Référence unique : `~/ecole/教材人物/README.md`. Ne pas en inventer d'autres, ne pas changer âge, sexe ou apparence.
+- **Personnages du manuel : le jeu commun KYRIN de 19 personnages** (Erwan, Alice, Alexandre, 糖糖, 果果, Clara, Victor…), qui remplace l'ancien depuis le 2026-11-29 (décision de l'utilisateur). Il est partagé avec kyrin.fr. Référence unique : `~/ecole/教材人物/README.md`. Ne pas en inventer d'autres, ne pas changer âge, sexe, apparence ou liens. Villes : provisoires. Les fiches contiennent des photos de vraies personnes : ne jamais les mettre en ligne.
 
 ## En attente (au 2026-11-27)
 - 5 tests de niveau attendent l'évaluation d'un professeur (bouton « Compte rendu PDF » dans `/admin/tests/<id>`).

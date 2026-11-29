@@ -20,42 +20,42 @@ from outils import tts
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "app"))
 
 # Personnages du manuel (jeu commun des sites, ~/ecole/教材人物) → voix : Mme Claire = siwis, filles = jessica, garçons = pierre
-WHO = {"Mme Claire": "claire", "Les enfants": "fille", "Emma": "fille", "Chloé": "fille",
-       "Chenchen": "garcon", "Louis": "garcon", "Adam": "garcon", "Hugo": "garcon", "Lèlè": "garcon"}
+WHO = {"Mme Claire": "claire", "Alicia": "claire", "Les enfants": "fille", "Clara": "fille", "Alice": "fille", "Guoguo": "fille", "TangTang": "fille",
+       "Clarysse": "fille", "Erwan": "garcon", "Victor": "garcon", "Alexandre": "garcon", "François": "garcon"}
 # Épellations : une lettre à la fois, avec une pause (plus net, comme une dictée)
-SAY = {"C - H - E - N - C - H - E - N.": ["cé.", "ache.", "e.", "ène.", "cé.", "ache.", "e.", "ène."],
-       "C - H - L - O - E accent aigu.": ["cé.", "ache.", "elle.", "o.", "e accent aigu."],
+SAY = {"E - R - W - A - N.": ["e.", "ère.", "double vé.", "a.", "ène."],
+       "A - L - I - C - E.": ["a.", "elle.", "i.", "cé.", "e."],
        "zède, o, e accent aigu. Zoé.": ["zède.", "o.", "e accent aigu.", "Zoé."],
-       "a, dé, a, aime. Adam.": ["a.", "dé.", "a.", "aime.", "Adam."]}
+       "vé, i, cé, té, o, ère. Victor.": ["vé.", "i.", "cé.", "té.", "o.", "ère.", "Victor."]}
 SEGMENTS = {
-    ("a1-u1-l1", "s1"): [("fille", "Bonsoir, madame !"), ("claire", "Bonsoir, Emma !")],
-    ("a1-u1-l1", "s2"): [("fille", "Salut, Louis ! Ça va ?"), ("garcon", "Ça va bien, merci !")],
-    ("a1-u1-l2", "n1"): [("claire", "Bonjour ! Comment tu t'appelles ?"), ("garcon", "Je m'appelle Hugo.")],
-    ("a1-u1-l2", "n2"): [("garcon", "C'est ma copine. Elle s'appelle Chloé.")],
+    ("a1-u1-l1", "s1"): [("fille", "Bonsoir, madame !"), ("claire", "Bonsoir, Clara !")],
+    ("a1-u1-l1", "s2"): [("fille", "Salut, Victor ! Ça va ?"), ("garcon", "Ça va bien, merci !")],
+    ("a1-u1-l2", "n1"): [("claire", "Bonjour ! Comment tu t'appelles ?"), ("garcon", "Je m'appelle Alexandre.")],
+    ("a1-u1-l2", "n2"): [("garcon", "C'est ma copine. Elle s'appelle Alice.")],
     ("a1-u1-l3", "a1"): [("fille", "zède, o, e accent aigu. Zoé.")],
     ("a1-u1-l3", "a2"): [("claire", "ji.")],
-    ("a1-u1-l4", "m1"): [("claire", "Louis, tu as quel âge ?"), ("garcon", "J'ai dix ans.")],
+    ("a1-u1-l4", "m1"): [("claire", "Erwan, tu as quel âge ?"), ("garcon", "J'ai dix ans.")],
     ("a1-u1-l4", "m2"): [("claire", "quatorze.")],
-    ("a1-u1-l5", "p1"): [("garcon", "Chloé, tu habites où ?"), ("fille", "J'habite à Lyon.")],
+    ("a1-u1-l5", "p1"): [("garcon", "Alice, tu habites où ?"), ("fille", "J'habite à Paris.")],
     ("a1-u1-l5", "p2"): [("fille", "Je suis française.")],
-    ("a1-u1-l6", "r1"): [("garcon", "Je m'appelle Hugo. J'ai quatorze ans.")],
-    ("a1-u1-l6", "r2"): [("fille", "Je m'appelle Chloé. J'habite à Lyon, en France.")],
+    ("a1-u1-l6", "r1"): [("garcon", "Je m'appelle Alexandre. J'ai quatorze ans.")],
+    ("a1-u1-l6", "r2"): [("fille", "Je m'appelle Alice. J'habite à Paris, en France.")],
     ("a1-u1-politesse", "o1"): [("fille", "Madame, je ne comprends pas. Vous pouvez répéter, s'il vous plaît ?")],
-    ("a1-u1-politesse", "o2"): [("fille", "Merci beaucoup, Chenchen !"), ("garcon", "De rien !")],
-    ("a1-u1-langues", "g1"): [("fille", "Je m'appelle Chloé. Je parle français et anglais.")],
-    ("a1-u1-langues", "g2"): [("claire", "Hugo, tu parles chinois ?"), ("garcon", "Oui, un peu !")],
-    ("a1-u1-quiestce", "q1"): [("claire", "Voici Chenchen. Il a dix ans. Il habite à Shanghai.")],
+    ("a1-u1-politesse", "o2"): [("fille", "Merci beaucoup, Erwan !"), ("garcon", "De rien !")],
+    ("a1-u1-langues", "g1"): [("fille", "Je m'appelle Alice. Je parle français et anglais.")],
+    ("a1-u1-langues", "g2"): [("claire", "Alexandre, tu parles chinois ?"), ("garcon", "Oui, un peu !")],
+    ("a1-u1-quiestce", "q1"): [("claire", "Voici Erwan. Il a dix ans. Il habite à Paris.")],
     ("a1-u1-quiestce", "q2"): [("fille", "C'est mon amie. Elle s'appelle Zoé. Elle est française.")],
-    ("a1-u1-jeux", "j1"): [("garcon", "J'ai dix ans. Je suis chinois. J'habite à Shanghai. Qui suis-je ?")],
-    ("a1-u1-jeux", "j2"): [("fille", "Je m'appelle Chloé. J'ai seize ans. J'habite à Lyon.")],
+    ("a1-u1-jeux", "j1"): [("fille", "J'ai dix ans. Je suis chinoise. J'habite à Shanghai. Qui suis-je ?")],
+    ("a1-u1-jeux", "j2"): [("fille", "Je m'appelle Alice. J'ai quatorze ans. J'habite à Paris.")],
     ("a1-u1-sons", "v1"): [("claire", "tout.")], ("a1-u1-sons", "v2"): [("claire", "tu.")], ("a1-u1-sons", "v3"): [("claire", "Tu as dix ans ?")],
-    ("a1-u1-projet", "k1"): [("fille", "Je m'appelle Chloé. Je suis française. J'habite à Lyon.")],
-    ("a1-u1-test", "t1"): [("garcon", "Je m'appelle Lèlè. J'ai six ans.")],
+    ("a1-u1-projet", "k1"): [("fille", "Je m'appelle Alice. Je suis française. J'habite à Paris.")],
+    ("a1-u1-test", "t1"): [("fille", "Je m'appelle TangTang. J'ai dix ans.")],
     ("a1-u1-test", "t2"): [("claire", "Tu habites où ?"), ("garcon", "J'habite à Pékin.")],
     ("a1-u1-test", "t3"): [("fille", "Bonsoir, madame !")],
-    ("a1-u1-test", "t4"): [("garcon", "a, dé, a, aime. Adam.")],
+    ("a1-u1-test", "t4"): [("garcon", "vé, i, cé, té, o, ère. Victor.")],
 }
-FIX = [("Chenchen", "Tchenne-Tchenne"), ("Shanghai", "Changhaï"), ("habites où", "habite où")]   # noms chinois lus à peu près comme en chinois (vérifié par transcription) ; sans liaison en [z]
+FIX = [("Guoguo", "Gouo gouo"), ("TangTang", "Tan-tan"), ("Shanghai", "Changhaï"), ("habites où", "habite où")]   # noms chinois lus à peu près comme en chinois (vérifié par transcription) ; sans liaison en [z]
 SPEED = 1.2          # length_scale : > 1 = plus lent (A1)
 
 

@@ -16,9 +16,9 @@ Licences des voix : SIWIS CC-BY 4.0, UPMC CC-BY-SA 4.0 (citer « Piper, voix SIW
 
 ## Audios des leçons (2026-11-14)
 
-`gen_lessons.py` : textes et écoutes des leçons de `lessons_seed.py`, mêmes voix (SIWIS pour Madame Martin, UPMC jessica / pierre
-pour les élèves). Lettres épelées écrites comme elles se prononcent (`SAY`), corrections de lecture (`FIX` : « Xiaoming »
-lu à l'anglaise par la voix, liaison fautive dans « habites où »).
+`gen_lessons.py` : textes et écoutes des leçons de `lessons_seed.py`, mêmes voix (SIWIS pour les professeures, UPMC jessica / pierre
+pour les élèves ; personnages : `~/ecole/教材人物`). Lettres épelées une à une avec une pause (`SAY`), corrections de lecture (`FIX` : noms
+chinois Guoguo et TangTang lus à peu près comme en chinois, Shanghai, liaison fautive dans « habites où » ; choix vérifiés par transcription).
 ```sh
 /opt/outils/venv/bin/python ~/maisondufrancais/ops/tts/gen_lessons.py $D
 sudo install -d -m 755 /tmp/audios-lecons && sudo cp $D/out/*.mp3 /tmp/audios-lecons/
