@@ -37,6 +37,46 @@ UPLOADS = os.path.join(os.environ.get("UPLOADS_DIR", "/var/www/maisondufrancais/
 # ------------------------
 
 STATUSES = {"draft": "Brouillon", "review": "En relecture", "published": "Publiée"}
+
+# Personnages du manuel → portrait commun à tous les sites (/outils/persos/<nom>.webp : dessins, sans photo ; ~/ecole/教材人物).
+PERSOS = {"Erwan": "erwan", "二万": "erwan", "Alice": "alice", "爱丽丝": "alice", "Alexandre": "alexandre", "亚历山大": "alexandre",
+          "TangTang": "tangtang", "糖糖": "tangtang", "Guoguo": "guoguo", "果果": "guoguo", "Clara": "clara", "克拉拉": "clara",
+          "Victor": "victor", "维克多": "victor", "Clarysse": "clarysse", "克拉丽丝": "clarysse", "François": "francois", "弗朗索瓦": "francois",
+          "Hu Chuan": "hu_chuan", "胡川": "hu_chuan", "Mme Lin": "mme_lin", "林妈妈": "mme_lin", "陈老师": "chen", "M. Chen": "chen",
+          "Mme Claire": "claire", "克莱尔老师": "claire", "M. Thomas": "thomas", "托马老师": "thomas", "Alicia": "alicia",
+          "窦老师": "dou", "Sophie": "sophie", "苏菲": "sophie", "Kiko": "kiko", "奇奇": "kiko", "Lili": "lili", "莉莉": "lili"}
+PERSOS_DIR = "/opt/outils/static/persos"
+# Présentation courte (page « Les personnages » du manuel), d'après ~/ecole/教材人物/README.md
+PERSO_INFO = {
+    "erwan": ("二万 Erwan", "8岁，法国男孩，上小学二年级。喜欢足球、乐高和画画。", "8 ans, en CE1. Il adore le foot, les Lego et le dessin."),
+    "guoguo": ("果果 Guoguo", "10岁，中国女孩，糖糖的妹妹。安静细心，喜欢看书和小动物，正在学法语。", "10 ans, la petite sœur de TangTang. Calme, elle aime lire et les animaux. Elle apprend le français."),
+    "tangtang": ("糖糖 TangTang", "10岁，中国女孩，果果的姐姐。活泼可爱，最喜欢画画。", "10 ans, la grande sœur de Guoguo. Pleine d'énergie, elle adore dessiner."),
+    "clara": ("克拉拉 Clara", "10岁，法国女孩，喜欢画画，想象力丰富。", "10 ans. Joyeuse et créative, elle aime dessiner."),
+    "victor": ("维克多 Victor", "11岁，法国男孩，喜欢电子游戏和编程。", "11 ans. Logique, il aime les jeux vidéo et la programmation."),
+    "alice": ("爱丽丝 Alice", "14岁，Alexandre 的姐姐。喜欢阅读、写作和学语言。", "14 ans, la grande sœur d'Alexandre. Elle aime lire, écrire et apprendre des langues."),
+    "alexandre": ("亚历山大 Alexandre", "14岁，Alice 的弟弟。沉稳专注，喜欢科学。", "14 ans, le petit frère d'Alice. Calme, il aime les sciences."),
+    "clarysse": ("克拉丽丝 Clarysse", "12岁，François 的姐姐。温柔体贴，喜欢唱歌。", "12 ans, la grande sœur de François. Douce, elle aime chanter."),
+    "francois": ("弗朗索瓦 François", "11岁，Clarysse 的弟弟。热情大方，喜欢足球。", "11 ans, le petit frère de Clarysse. Plein d'enthousiasme, il aime le foot."),
+    "claire": ("克莱尔老师 Mme Claire", "法语老师，温柔、耐心。", "Professeure de français, douce et patiente."),
+    "thomas": ("托马老师 M. Thomas", "法语老师，幽默，知识丰富。", "Professeur de français, drôle et cultivé."),
+    "alicia": ("Alicia", "法语老师，热情亲和，喜欢手工和文化活动。", "Professeure de français, chaleureuse ; elle aime les activités culturelles."),
+    "chen": ("陈老师 M. Chen", "中文老师，认真又亲切。", "Professeur de chinois, rigoureux et chaleureux."),
+    "dou": ("窦老师 Mme Dou", "中文老师，热情开朗，爱讲中国故事。", "Professeure de chinois, chaleureuse ; elle raconte des histoires chinoises."),
+    "hu_chuan": ("胡川 Hu Chuan", "二万的爸爸。", "Le papa d'Erwan."),
+    "mme_lin": ("林妈妈 Mme Lin", "医生。", "Médecin."),
+    "sophie": ("苏菲 Sophie", "24岁，留学生。", "24 ans, étudiante étrangère."),
+    "kiko": ("奇奇 Kiko", "来自麒麟世界的小麒麟，勇敢好奇，喜欢提问和探险。", "Petit qilin du Royaume des Qilins : courageux et curieux, il pose les questions."),
+    "lili": ("莉莉 Lili", "来自麒麟世界的小麒麟，温柔聪明，会给大家提示和鼓励。", "Petite qilin du Royaume des Qilins : douce et maligne, elle donne des indices."),
+}
+
+
+def perso_img(who):
+    """URL du portrait d'un personnage (None si ce n'est pas un personnage du manuel)."""
+    k = PERSOS.get((who or "").strip())
+    return f"/outils/persos/{k}.webp" if k else None
+
+
+web.app.jinja_env.globals["perso_img"] = perso_img
 AUDIO_RE = re.compile(r"l\d+-[a-z0-9]{1,12}-[0-9a-f]{12}\.(mp3|m4a)")
 AUDIO_MAX = 15 * 1024 * 1024
 
@@ -534,3 +574,59 @@ def lesson_admin(lid):
                            problems=validate(content), statuses=STATUSES, comments=comments, units=units, audio=audio_files(lesson),
                            L=LBL[SITE["guide"]], S=LBL[SITE["sheet"]], ok=request.args.get("ok"),
                            ex=build(items, {str(i): list(range(len(x.get("choices") or x.get("pairs") or []))) for i, x in items}))
+
+
+# ---------- manuel d'une unité (page et PDF), pour les professeurs et l'équipe ----------
+
+def unit_manual(uid, fmt):
+    with connect() as c:
+        unit = c.execute("SELECT * FROM program_units WHERE id=%s", (uid,)).fetchone()
+        if not unit:
+            abort(404)
+        rows = c.execute("SELECT id FROM lessons WHERE unit_id=%s AND status IN ('review','published') ORDER BY sort", (uid,)).fetchall()
+        lessons = [get_lesson(c, r["id"]) for r in rows]
+    if not lessons:
+        abort(404)
+    seen = []
+    for l in lessons:
+        for x in (l["content"].get("text") or {}).get("lines", []):
+            k = PERSOS.get((x.get("who") or "").strip())
+            if k and k not in seen:
+                seen.append(k)
+    items = []
+    for l in lessons:
+        ex = list(enumerate(l["content"].get("exercises", [])))
+        exs = build(ex, {str(i): list(range(len(x.get("choices") or x.get("pairs") or []))) for i, x in ex})
+        for d in exs:   # à l'impression : choix dans un ordre mélangé mais fixe (la bonne réponse est la première dans le contenu)
+            rnd = random.Random(f"{l['id']}-{d['idx']}")
+            if d["type"] in ("qcm", "fill"):
+                d["print_choices"] = rnd.sample(d["choices"], len(d["choices"]))
+            elif d["type"] == "match":
+                d["print_rights"] = rnd.sample([r for _, r in d["pairs"]], len(d["pairs"]))
+        items.append({"l": l, "c": l["content"], "audio": audio_files(l), "ex": exs})
+    html = render_template("unit_manual.html", unit=unit, items=items, cast=[(k, PERSO_INFO[k]) for k in seen if k in PERSO_INFO],
+                           L=LBL[SITE["sheet"]], draft=any(l["status"] != "published" for l in lessons), pdf=(fmt == "pdf"))
+    if fmt != "pdf":
+        return html
+    from flask import make_response
+    from outils import pdf as outils_pdf
+    html = html.replace('src="/outils/persos/', f'src="file://{PERSOS_DIR}/')
+    data = outils_pdf.from_html(html, base_url=os.path.join(web.app.root_path, "static"), base_css=False)
+    resp = make_response(data)
+    resp.headers["Content-Type"] = "application/pdf"
+    resp.headers["Content-Disposition"] = f'inline; filename="manuel-{unit["level"]}-unite-{unit["sort"]}.pdf"'
+    resp.headers["Cache-Control"] = "private, no-store"
+    return resp
+
+
+@espace_bp.route("/lecons/unite/<int:uid>/manuel")
+@espace_bp.route("/lecons/unite/<int:uid>/manuel.pdf", endpoint="unit_manual_pdf")
+def unit_manual_teacher(uid):
+    teacher_current()
+    return unit_manual(uid, "pdf" if request.path.endswith(".pdf") else "html")
+
+
+@admin_bp.route("/lecons/unite/<int:uid>/manuel")
+@admin_bp.route("/lecons/unite/<int:uid>/manuel.pdf", endpoint="unit_manual_pdf")
+def unit_manual_admin(uid):
+    return unit_manual(uid, "pdf" if request.path.endswith(".pdf") else "html")

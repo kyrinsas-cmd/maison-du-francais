@@ -234,6 +234,8 @@ fieldset[disabled] .pt-choice { cursor: default; }
 .ls-py { color: var(--muted); font-style: italic; }
 .ls-dialogue p { margin: 6px 0; display: flex; gap: 10px; align-items: baseline; }
 .ls-who { min-width: 3.5em; flex-shrink: 0; color: var(--accent); }
+.ls-av { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; align-self: center; }
+@media print { .ls-av { width: 26px; height: 26px; } }
 .ls-line, .ls-examples li { display: flex; flex-wrap: wrap; gap: 2px 12px; align-items: baseline; }
 .ls-m { color: var(--ink-soft); }
 .ls-m::before { content: "— "; color: var(--muted); }

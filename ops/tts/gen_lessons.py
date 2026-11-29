@@ -15,21 +15,25 @@ import sys
 
 import numpy as np
 
-from outils import tts
+from outils import tts, voix
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "app"))
 
 # Personnages du manuel (jeu commun des sites, ~/ecole/教材人物) → voix : Mme Claire = siwis, filles = jessica, garçons = pierre
-WHO = {"Mme Claire": "claire", "Alicia": "claire", "Les enfants": "fille", "Clara": "fille", "Alice": "fille", "Guoguo": "fille", "TangTang": "fille",
-       "Clarysse": "fille", "Erwan": "garcon", "Victor": "garcon", "Alexandre": "garcon", "François": "garcon"}
+WHO = {"Mme Claire": "claire", "Alicia": "claire", "Les enfants": "fille", "Clara": "clara", "Alice": "fille", "Guoguo": "guoguo", "TangTang": "tangtang",
+       "Clarysse": "fille", "Erwan": "garcon", "Victor": "victor", "Alexandre": "garcon", "François": "garcon"}
+# Personnages qui ont leur propre voix (service commun « voix », Chatterbox, voix d'enfants réels avec l'accord des parents,
+# filigrane actif ; ~/ecole/教材人物/README.md). Les épellations lettre par lettre restent à la voix Piper de remplacement.
+CLONES = {"clara": "fille", "guoguo": "fille", "tangtang": "fille", "victor": "garcon"}
+RETAKE = {}   # (voix, texte) → seed : imposer une prise choisie à l'écoute (sinon : vérification par transcription, jusqu'à 6 prises)
 # Épellations : une lettre à la fois, avec une pause (plus net, comme une dictée)
 SAY = {"E - R - W - A - N.": ["e.", "ère.", "double vé.", "a.", "ène."],
        "A - L - I - C - E.": ["a.", "elle.", "i.", "cé.", "e."],
        "zède, o, e accent aigu. Zoé.": ["zède.", "o.", "e accent aigu.", "Zoé."],
        "vé, i, cé, té, o, ère. Victor.": ["vé.", "i.", "cé.", "té.", "o.", "ère.", "Victor."]}
 SEGMENTS = {
-    ("a1-u1-l1", "s1"): [("fille", "Bonsoir, madame !"), ("claire", "Bonsoir, Clara !")],
-    ("a1-u1-l1", "s2"): [("fille", "Salut, Victor ! Ça va ?"), ("garcon", "Ça va bien, merci !")],
+    ("a1-u1-l1", "s1"): [("clara", "Bonsoir, madame !"), ("claire", "Bonsoir, Clara !")],
+    ("a1-u1-l1", "s2"): [("clara", "Salut, Victor ! Ça va ?"), ("victor", "Ça va bien, merci !")],
     ("a1-u1-l2", "n1"): [("claire", "Bonjour ! Comment tu t'appelles ?"), ("garcon", "Je m'appelle Alexandre.")],
     ("a1-u1-l2", "n2"): [("garcon", "C'est ma copine. Elle s'appelle Alice.")],
     ("a1-u1-l3", "a1"): [("fille", "zède, o, e accent aigu. Zoé.")],
@@ -40,17 +44,17 @@ SEGMENTS = {
     ("a1-u1-l5", "p2"): [("fille", "Je suis française.")],
     ("a1-u1-l6", "r1"): [("garcon", "Je m'appelle Alexandre. J'ai quatorze ans.")],
     ("a1-u1-l6", "r2"): [("fille", "Je m'appelle Alice. J'habite à Paris, en France.")],
-    ("a1-u1-politesse", "o1"): [("fille", "Madame, je ne comprends pas. Vous pouvez répéter, s'il vous plaît ?")],
+    ("a1-u1-politesse", "o1"): [("clara", "Madame, je ne comprends pas. Vous pouvez répéter, s'il vous plaît ?")],
     ("a1-u1-politesse", "o2"): [("fille", "Merci beaucoup, Erwan !"), ("garcon", "De rien !")],
     ("a1-u1-langues", "g1"): [("fille", "Je m'appelle Alice. Je parle français et anglais.")],
     ("a1-u1-langues", "g2"): [("claire", "Alexandre, tu parles chinois ?"), ("garcon", "Oui, un peu !")],
     ("a1-u1-quiestce", "q1"): [("claire", "Voici Erwan. Il a huit ans. Il habite à Paris.")],
     ("a1-u1-quiestce", "q2"): [("fille", "C'est mon amie. Elle s'appelle Zoé. Elle est française.")],
-    ("a1-u1-jeux", "j1"): [("fille", "J'ai dix ans. Je suis chinoise. J'habite à Shanghai. Qui suis-je ?")],
+    ("a1-u1-jeux", "j1"): [("guoguo", "J'ai dix ans. Je suis chinoise. J'habite à Shanghai. Qui suis-je ?")],
     ("a1-u1-jeux", "j2"): [("fille", "Je m'appelle Alice. J'ai quatorze ans. J'habite à Paris.")],
     ("a1-u1-sons", "v1"): [("claire", "tout.")], ("a1-u1-sons", "v2"): [("claire", "tu.")], ("a1-u1-sons", "v3"): [("claire", "Tu as dix ans ?")],
     ("a1-u1-projet", "k1"): [("fille", "Je m'appelle Alice. Je suis française. J'habite à Paris.")],
-    ("a1-u1-test", "t1"): [("fille", "Je m'appelle TangTang. J'ai dix ans.")],
+    ("a1-u1-test", "t1"): [("tangtang", "Je m'appelle TangTang. J'ai dix ans.")],
     ("a1-u1-test", "t2"): [("claire", "Tu habites où ?"), ("garcon", "J'habite à Pékin.")],
     ("a1-u1-test", "t3"): [("fille", "Bonsoir, madame !")],
     ("a1-u1-test", "t4"): [("garcon", "vé, i, cé, té, o, ère. Victor.")],
@@ -74,6 +78,12 @@ def main(folder):
     sr = 22050
 
     def say(who, text):
+        if who in CLONES and not isinstance(SAY.get(text), list):
+            a, r, seed, score, heard = voix.say_checked(text, "fr", who, seed=RETAKE.get((who, text)))
+            print(f"    {who} prise {seed} score {score:.2f}" + ("" if score >= 0.9 else f"  À ÉCOUTER : {text} → {heard}"), flush=True)
+            a = np.interp(np.arange(0, len(a) * sr / r) * r / sr, np.arange(len(a)), a).astype(np.float32)   # 24 → 22,05 kHz
+            return a / (np.max(np.abs(a)) or 1) * 0.75
+        who = CLONES.get(who, who)
         name, spk = voice[who]
         if isinstance(SAY.get(text), list):
             return np.concatenate([x for piece in SAY[text] for x in (say(who, piece), sil(0.45))])
