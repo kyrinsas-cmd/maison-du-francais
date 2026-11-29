@@ -11,6 +11,7 @@ Sortie : <dossier>/out/<clé>__<piste>.mp3, puis import :
 Synthèse : service commun « tts » du serveur (~/ecole/outils). Lancer avec /opt/outils/venv/bin/python ops/tts/gen_lessons.py <dossier>
 Mode d'emploi : ops/tts/README.md."""
 import os
+import re
 import sys
 
 import numpy as np
@@ -25,7 +26,8 @@ WHO = {"Mme Claire": "claire", "Alicia": "claire", "Les enfants": "fille", "Clar
 # Personnages qui ont leur propre voix (service commun « voix », Chatterbox, voix d'enfants réels avec l'accord des parents,
 # filigrane actif ; ~/ecole/教材人物/README.md). Les épellations lettre par lettre restent à la voix Piper de remplacement.
 CLONES = {"clara": "fille", "guoguo": "fille", "tangtang": "fille", "victor": "garcon"}
-RETAKE = {}   # (voix, texte) → seed : imposer une prise choisie à l'écoute (sinon : vérification par transcription, jusqu'à 6 prises)
+RETAKE = {("victor", "Elle a quel âge ?"): 10, ("clara", "C'est Erwan !"): 9}   # (voix, texte) → seed : prise imposée (sinon : vérification par transcription, jusqu'à 6 prises)
+SPLIT = {("clara", "Au revoir, madame ! À demain !")}   # dites phrase par phrase (en une fois, le modèle répète « à demain »)
 # Épellations : une lettre à la fois, avec une pause (plus net, comme une dictée)
 SAY = {"E - R - W - A - N.": ["e.", "ère.", "double vé.", "a.", "ène."],
        "A - L - I - C - E.": ["a.", "elle.", "i.", "cé.", "e."],
@@ -78,6 +80,9 @@ def main(folder):
     sr = 22050
 
     def say(who, text):
+        if (who, text) in SPLIT:
+            parts = re.findall(r"[^!?.]+[!?.]", text)
+            return np.concatenate([x for p in parts for x in (say(who, p.strip()), sil(0.25))])
         if who in CLONES and not isinstance(SAY.get(text), list):
             a, r, seed, score, heard = voix.say_checked(text, "fr", who, seed=RETAKE.get((who, text)))
             print(f"    {who} prise {seed} score {score:.2f}" + ("" if score >= 0.9 else f"  À ÉCOUTER : {text} → {heard}"), flush=True)
