@@ -21,7 +21,7 @@
   {% if c.text and c.text.lines %}
   <section class="ls-block"><h2>{{ L.text }}{% if c.text.title %} · <span lang="{{ target }}">{{ c.text.title }}</span>{% endif %}</h2>
     {% if c.text.audio %}{{ player(l, audio, c.text.audio, L, show_script) }}{% endif %}
-    <div class="ls-dialogue">{% for x in c.text.lines %}<p>{% if x.who %}{% set av = perso_img(x.who) %}{% if av %}<img class="ls-av" src="{{ av }}" alt="" loading="lazy">{% endif %}<b class="ls-who" lang="{{ target }}">{{ x.who }}</b>{% endif %}<span class="ls-line">{{ line(x, target) }}</span></p>{% endfor %}</div>
+    <div class="ls-dialogue">{% for x in c.text.lines %}<p>{% if x.who %}{% set av = perso_img(x.who) %}{% if av %}<img class="ls-av" src="{{ av }}" alt="" loading="lazy">{% else %}<span class="ls-av"></span>{% endif %}<b class="ls-who" lang="{{ target }}">{{ x.who }}</b>{% endif %}<span class="ls-line">{{ line(x, target) }}</span></p>{% endfor %}</div>
   </section>{% endif %}
   {% if c.vocab %}
   <section class="ls-block"><h2>{{ L.vocab }}</h2>

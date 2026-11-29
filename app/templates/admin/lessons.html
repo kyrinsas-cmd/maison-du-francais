@@ -11,6 +11,7 @@
 <section class="bank-unit">
   <h2>{{ u.sort }}. {{ u.title_fr }} <span class="note">{{ u.title_zh }}</span></h2>
   {% set ls = by_unit.get(u.id, []) %}
+  {% if ls %}<p class="no-print"><a href="{{ url_for('admin.unit_manual_admin', uid=u.id) }}">📖 Manuel de l'unité</a> · <a href="{{ url_for('admin.unit_manual_pdf', uid=u.id) }}">PDF</a></p>{% endif %}
   {% if ls %}<ul class="bank-list">{% for x in ls %}
     <li><span><a href="{{ url_for('admin.lesson_admin', lid=x.id) }}"><b>Leçon {{ x.sort }} · {{ x.title_fr }}</b></a> <span class="note">{{ x.title_zh }}</span>
       <span class="status {{ 'status-accepted' if x.status == 'published' else ('status-contacted' if x.status == 'review' else 'status-new') }}">{{ statuses[x.status] }}</span>

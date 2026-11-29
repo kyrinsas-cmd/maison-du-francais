@@ -33,6 +33,8 @@ from lesson_content import SKELETON, dumps, validate  # noqa: F401
 
 # ---- propre au site ----
 SITE = {"target": "fr", "guide": "fr", "sheet": "zh"}      # langue apprise, langue du guide du professeur, langue des explications élève
+BOOK = {"brand": "法语之家 · Maison du français", "title": "我的法语旅程", "title_lang": "zh", "sub": "Mon aventure en français", "sub_lang": "fr",
+        "blue": "#063372", "red": "#DF333A", "draft": "教师审阅稿 · Version en relecture"}   # couverture du manuel (unit_manual.html)
 UPLOADS = os.path.join(os.environ.get("UPLOADS_DIR", "/var/www/maisondufrancais/uploads"), "lessons")
 # ------------------------
 
@@ -605,7 +607,7 @@ def unit_manual(uid, fmt):
                 d["print_rights"] = rnd.sample([r for _, r in d["pairs"]], len(d["pairs"]))
         items.append({"l": l, "c": l["content"], "audio": audio_files(l), "ex": exs})
     html = render_template("unit_manual.html", unit=unit, items=items, cast=[(k, PERSO_INFO[k]) for k in seen if k in PERSO_INFO],
-                           L=LBL[SITE["sheet"]], draft=any(l["status"] != "published" for l in lessons), pdf=(fmt == "pdf"))
+                           L=LBL[SITE["sheet"]], draft=any(l["status"] != "published" for l in lessons), pdf=(fmt == "pdf"), B=BOOK)
     if fmt != "pdf":
         return html
     from flask import make_response
@@ -621,7 +623,7 @@ def unit_manual(uid, fmt):
 
 @espace_bp.route("/lecons/unite/<int:uid>/manuel")
 @espace_bp.route("/lecons/unite/<int:uid>/manuel.pdf", endpoint="unit_manual_pdf")
-def unit_manual_teacher(uid):
+def unit_manual_espace(uid):
     teacher_current()
     return unit_manual(uid, "pdf" if request.path.endswith(".pdf") else "html")
 

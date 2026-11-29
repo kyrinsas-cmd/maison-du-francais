@@ -10,7 +10,7 @@
 @font-face { font-family: "Nunito"; src: url("fonts/nunito-latin.woff2") format("woff2"); font-weight: 400 900; }
 @page { size: A4; margin: 15mm 15mm 17mm; @bottom-center { content: counter(page); font: 9pt "Nunito", "Noto Sans CJK SC", sans-serif; color: #8a94a6; } }
 @page :first { @bottom-center { content: none; } }
-:root { --blue: #063372; --red: #DF333A; --ink: #1d2433; --soft: #eef3fb; }
+:root { --blue: {{ B.blue }}; --red: {{ B.red }}; --ink: #1d2433; --soft: #eef3fb; }
 body { font: 11pt/1.6 "Nunito", "Noto Sans CJK SC", "Noto Sans", sans-serif; color: var(--ink); margin: 0 auto; max-width: 820px; padding: 0 16px; }
 :lang(zh) { font-family: "Noto Sans CJK SC", sans-serif; }
 h1, h2, h3 { color: var(--blue); line-height: 1.25; }
@@ -38,7 +38,7 @@ h1, h2, h3 { color: var(--blue); line-height: 1.25; }
 .ls-cando { background: #fff7f7; border-left: 1mm solid var(--red); padding: 2mm 4mm; margin-bottom: 5mm; font-size: 10.5pt; }
 .ls-cando ul { margin: 1mm 0 0; padding-left: 5mm; }
 .ls-dialogue p { display: flex; gap: 3mm; align-items: center; margin: 0 0 2.5mm; }
-.ls-av { width: 11mm; height: 11mm; border-radius: 50%; flex-shrink: 0; }
+.ls-av { width: 11mm; height: 11mm; border-radius: 50%; flex-shrink: 0; display: inline-block; }
 .ls-who { min-width: 18mm; color: var(--blue); flex-shrink: 0; }
 .ls-line { display: flex; flex-direction: column; }
 .ls-t { font-weight: 700; font-size: 12pt; }
@@ -81,12 +81,12 @@ h1, h2, h3 { color: var(--blue); line-height: 1.25; }
 {% if not pdf %}<div class="bar"><a href="{{ request.path }}.pdf">PDF</a><a href="#" onclick="window.print();return false">{{ L.print }}</a></div>{% endif %}
 
 <section class="cover">
-  <div class="brand">法语之家 · Maison du français</div>
-  <h1 lang="zh">我的法语旅程</h1>
-  <p class="sub" lang="fr">Mon aventure en français</p>
+  <div class="brand">{{ B.brand }}</div>
+  <h1 lang="{{ B.title_lang }}">{{ B.title }}</h1>
+  <p class="sub" lang="{{ B.sub_lang }}">{{ B.sub }}</p>
   <p class="unit">{{ unit.level }} · {{ L.unit.format(n=unit.sort) }}<br><b lang="zh">{{ unit.title_zh }}</b> · <span lang="fr">{{ unit.title_fr }}</span></p>
   <div class="cast-row">{% for k, info in cast %}<img src="/outils/persos/{{ k }}.webp" alt="{{ info[0] }}">{% endfor %}</div>
-  {% if draft %}<div><span class="draft">教师审阅稿 · Version en relecture</span></div>{% endif %}
+  {% if draft %}<div><span class="draft">{{ B.draft }}</span></div>{% endif %}
 </section>
 
 {% if cast %}
@@ -118,7 +118,7 @@ h1, h2, h3 { color: var(--blue); line-height: 1.25; }
 
 <section class="key">
   <h2>{{ L.correct }} · Corrigé</h2>
-  {% for it in items %}{% if it.ex %}<h3>{{ L.lesson.format(n=it.l.sort) }} · {{ it.l.title_zh }}</h3>
+  {% for it in items %}{% if it.ex %}<h3>{{ L.lesson.format(n=it.l.sort) }} · {{ it.l.title_zh if Z == "zh" else it.l.title_fr }}</h3>
   <div lang="{{ Z }}">{{ ls.answers(it.l, it.ex, L, it.audio, T) }}</div>{% endif %}{% endfor %}
 </section>
 </body>
