@@ -23,11 +23,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "app"))
 # Personnages du manuel (jeu commun des sites, ~/ecole/教材人物) → voix : Mme Claire = siwis, filles = jessica, garçons = pierre
 WHO = {"Mme Claire": "claire", "Alicia": "claire", "Les enfants": "fille", "Clara": "clara", "Alice": "fille", "Guoguo": "guoguo", "TangTang": "tangtang",
        "Clarysse": "fille", "Erwan": "garcon", "Victor": "victor", "Alexandre": "garcon", "François": "garcon"}
-# Personnages qui ont leur propre voix (service commun « voix », Chatterbox, voix d'enfants réels avec l'accord des parents,
-# filigrane actif ; ~/ecole/教材人物/README.md). Les épellations lettre par lettre restent à la voix Piper de remplacement.
+# Personnages qui ont leur propre voix (service commun « voix », Qwen3-TTS depuis le 2026-11-30, voix d'enfants réels avec l'accord
+# des parents, filigrane actif ; ~/ecole/教材人物/README.md). Les épellations lettre par lettre restent à la voix Piper de remplacement.
 CLONES = {"clara": "fille", "guoguo": "fille", "tangtang": "fille", "victor": "garcon"}
-RETAKE = {("victor", "Elle a quel âge ?"): 10, ("clara", "C'est Erwan !"): 9}   # (voix, texte) → seed : prise imposée (sinon : vérification par transcription, jusqu'à 6 prises)
-SPLIT = {("clara", "Au revoir, madame ! À demain !")}   # dites phrase par phrase (en une fois, le modèle répète « à demain »)
+RETAKE = {}   # (voix, texte) → seed : prise imposée, choisie à l'écoute (sinon : vérification par transcription, jusqu'à 6 prises)
+SPLIT = set()   # (voix, texte) : dites phrase par phrase, si le modèle répète un mot en une fois
 # Épellations : une lettre à la fois, avec une pause (plus net, comme une dictée)
 SAY = {"E - R - W - A - N.": ["e.", "ère.", "double vé.", "a.", "ène."],
        "A - L - I - C - E.": ["a.", "elle.", "i.", "cé.", "e."],
