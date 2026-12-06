@@ -26,7 +26,7 @@ WHO = {"Mme Claire": "mmeclaire", "Alicia": "claire", "Les enfants": "fille", "C
 # Personnages qui ont leur propre voix (service commun « voix », Qwen3-TTS depuis le 2026-11-30, voix d'enfants réels avec l'accord
 # des parents, filigrane actif ; ~/ecole/教材人物/README.md). Les épellations lettre par lettre restent à la voix Piper de remplacement.
 CLONES = {"clara": "fille", "clarysse": "fille", "mmeclaire": "claire", "lili": "fille", "guoguo": "fille", "tangtang": "fille", "victor": "garcon", "kiko": "garcon", "thomas": "garcon"}
-RETAKE = {("lili", "Coucou ! C'est moi, Lili ! On joue ensemble ?"): 2}   # (voix, texte) → seed : prise imposée, choisie à l'écoute (sinon : vérification par transcription, jusqu'à 6 prises)
+RETAKE = {}   # (voix, texte) → seed : prise imposée, choisie à l'écoute (sinon : vérification par transcription, jusqu'à 6 prises)
 SPLIT = set()   # (voix, texte) : dites phrase par phrase, si le modèle répète un mot en une fois
 # Épellations : une lettre à la fois, avec une pause (plus net, comme une dictée)
 SAY = {"E - R - W - A - N.": ["e.", "ère.", "double vé.", "a.", "ène."],
