@@ -18,7 +18,7 @@
 - **Production :** `/var/www/maisondufrancais/` (dossiers `app/`, `uploads/`, `.env`). Utilisateur système, base et rôle s'appellent tous `maisondufrancais`.
 - **Services :** `maisondufrancais-web`, `maisondufrancais-purge.timer`.
 - **Mail :** depuis le 2026-12-03, SMTP par le Mailcow de l'utilisateur (`mail.kyrinservices.fr`, port 587), expéditeur `contact@maisondufrancais.fr` (décision explicite de l'utilisateur, qui a lancé lui-même `sudo ./ops/set-mail.sh`). Avant : Resend. DNS (MX, SPF, DKIM, DMARC) déjà en place pour Mailcow, non modifié par ce changement.
-- **Outils communs du serveur** (`~/ecole/outils/README.md`, `from outils import …`) : `asr` (reconnaissance vocale), `tts` (synthèse vocale), `mail` (envoi SMTP), `pdf`, `images`, `direct` (直播, cours en direct : moteur LiveKit commun, client sous `/outils/direct/`). Tout reste sur le serveur. Ne pas les recopier dans le site : une amélioration se fait dans la session ecole et profite à tous les sites.
+- **Outils communs du serveur** (`~/ecole/outils/README.md`, `from outils import …`) : `asr` (reconnaissance vocale), `tts` (synthèse vocale), `mail` (envoi SMTP), `pdf`, `images`, `direct` (直播, cours en direct : moteur LiveKit commun, client sous `/outils/direct/`), `navigateur` (captures d'écran, texte et PDF de pages, Chromium sans écran). Tout reste sur le serveur. Ne pas les recopier dans le site : une amélioration se fait dans la session ecole et profite à tous les sites.
 - **Commandes :**
   - déployer : `git pull && … && git commit && git push && ./ops/deploy.sh` ;
   - test de fumée : `./ops/smoke.sh` ;
